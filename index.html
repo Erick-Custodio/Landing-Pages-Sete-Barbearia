@@ -173,7 +173,7 @@
             <strong>Siga-nos em nossas redes sociais:</strong>
             <a href="https://www.instagram.com/setebarbeariaararas/" target="_blank"><img src="img/instagram.png" alt="Instagram"></a>
             <a href="https://www.facebook.com/thiago.representante" target="_blank"><img src="img/facebook.png" alt="Facebook"></a>
-            <a href="https://wa.me/5519971412017" target="_blank"><img src="img/Whatsapp.png" alt="WhatsApp"></a>
+            <a href="https://wa.me/5519971412017" target="_blank"><img src="img/whatsapp.png" alt="WhatsApp"></a>
         </div>
     </section>
 
@@ -184,7 +184,7 @@
 
     <!-- BOTÃO FLUTUANTE WHATSAPP -->
     <a href="https://wa.me/5519971412017" target="_blank" class="whatsapp-float">
-        <img src="img/Whatsapp.png" alt="WhatsApp">
+        <img src="img/whatsapp.png" alt="WhatsApp">
     </a>
 
     <!-- SCRIPT -->
@@ -220,21 +220,46 @@ document.addEventListener('DOMContentLoaded', () => {
 
     let currentSlide = 0;
     const intervalTime = 6000;
-    const numImages = images.length;
 
-    // Criação dos pontos
-    images.forEach((_, index) => {
-        const dot = document.createElement('span');
-        dot.classList.add('dot');
-        if(index === 0) dot.classList.add('active');
-        dot.addEventListener('click', () => goToSlide(index));
-        carouselDotsContainer.appendChild(dot);
-    });
+    // --- Inicialização segura do carrossel (baseada em pixels) ---
+    // Vamos calcular a largura do slide em pixels (largura do container) e
+    // posicionar o carousel por deslocamento em pixels. Isso evita problemas
+    // de porcentagens que mudam conforme o tamanho do elemento e causa cortes.
+    const numImages = images.length;
+    const carouselContainer = document.querySelector('.carousel-container');
+    if (!carouselContainer) return;
+
+    function setSlidesWidth() {
+        const slideW = carouselContainer.clientWidth;
+        images.forEach(img => {
+            img.style.flex = `0 0 ${slideW}px`;
+            img.style.width = `${slideW}px`;
+        });
+        // garante posição consistente após alterar tamanhos
+        carouselSlide.style.transform = `translateX(-${currentSlide * slideW}px)`;
+    }
+
+    // inicializa larguras
+    setSlidesWidth();
+    // atualiza em resize para manter responsivo
+    window.addEventListener('resize', setSlidesWidth);
+
+    // Criação dos pontos (dots) apenas se o container existir
+    if (carouselDotsContainer) {
+        images.forEach((_, index) => {
+            const dot = document.createElement('span');
+            dot.classList.add('dot');
+            if(index === 0) dot.classList.add('active');
+            dot.addEventListener('click', () => goToSlide(index));
+            carouselDotsContainer.appendChild(dot);
+        });
+    }
 
     const dots = document.querySelectorAll('.dot');
 
     function updateSlide(){
-        carouselSlide.style.transform = `translateX(-${currentSlide * 100}%)`;
+        const slideW = carouselContainer.clientWidth;
+        carouselSlide.style.transform = `translateX(-${currentSlide * slideW}px)`;
         dots.forEach((dot,index) => dot.classList.toggle('active', index===currentSlide));
     }
 
@@ -272,10 +297,11 @@ document.addEventListener('DOMContentLoaded', () => {
     // Autoplay
     let slideInterval = setInterval(nextSlide, intervalTime);
 
-    // Pausar/Retomar no hover
-    const carouselContainer = document.querySelector('.carousel-container');
-    carouselContainer.addEventListener('mouseenter',()=>clearInterval(slideInterval));
-    carouselContainer.addEventListener('mouseleave',()=>slideInterval=setInterval(nextSlide, intervalTime));
+    // Pausar/Retomar no hover (usa o carouselContainer já inicializado)
+    if (carouselContainer) {
+        carouselContainer.addEventListener('mouseenter',()=>clearInterval(slideInterval));
+        carouselContainer.addEventListener('mouseleave',()=>slideInterval=setInterval(nextSlide, intervalTime));
+    }
 });
 
 
@@ -314,17 +340,52 @@ document.addEventListener('DOMContentLoaded', () => {
         threshold: 0.3 // 0.3 = pausa quando menos de 30% visível
     };
 
+    // Flag usada quando o navegador bloqueia autoplay com som
+    let blockedAutoplay = false;
+
     const videoObserver = new IntersectionObserver(entries => {
         entries.forEach(entry => {
             if (entry.isIntersecting) {
-                // Retomar o vídeo automaticamente
-                if (wasPausedByScroll && video.paused && video.currentTime > 0) {
-                    video.play().catch(err => console.warn("Erro ao retomar vídeo:", err));
-                    wasPausedByScroll = false;
-                    video.addEventListener('ended', handleVideoEnd);
+                // Ao entrar na área visível, tentamos reproduzir o vídeo com som.
+                if (video.paused) {
+                    video.play().then(() => {
+                        // reprodução com som bem-sucedida
+                        wasPausedByScroll = false;
+                        video.addEventListener('ended', handleVideoEnd);
+                    }).catch(err => {
+                        // Autoplay com som foi bloqueado. Como fallback, tentamos reprodução
+                        // em modo mudo para garantir que o vídeo inicie, e registramos um
+                        // listener para o primeiro gesto do usuário que restaurará o som.
+                        console.warn('Autoplay com som bloqueado:', err);
+                        blockedAutoplay = true;
+                        const prevMuted = video.muted;
+                        video.muted = true;
+                        video.play().then(() => {
+                            wasPausedByScroll = false;
+                            video.addEventListener('ended', handleVideoEnd);
+                        }).catch(err2 => {
+                            console.warn('Não foi possível reproduzir o vídeo automaticamente (mesmo mudo):', err2);
+                            video.muted = prevMuted;
+                        });
+
+                        // Listener único: no primeiro gesto do usuário (touch/click), tentamos
+                        // desmutar e reproduzir com som. Isso não adiciona controles visíveis.
+                        const onFirstUserGesture = () => {
+                            if (!blockedAutoplay) return;
+                            blockedAutoplay = false;
+                            // tenta restaurar som e reproduzir
+                            video.muted = false;
+                            video.play().catch(err3 => {
+                                console.warn('Não foi possível reproduzir com som após interação:', err3);
+                            });
+                            // remove o listener (usamos { once: true } abaixo também)
+                        };
+
+                        document.addEventListener('pointerdown', onFirstUserGesture, { once: true, passive: true });
+                    });
                 }
             } else {
-                // Sempre pausar quando sair da seção
+                // Ao sair da área visível, pausamos o vídeo
                 if (!video.paused) {
                     video.pause();
                     wasPausedByScroll = true;

@@ -188,7 +188,7 @@ button:hover {
  	 position: relative;
  	 overflow: hidden;
  	 width: 100%;
- 	 max-width: 700px;
+ 	 max-width: 500px;
  	 aspect-ratio: 16 / 9; /* Mantém a proporção no desktop (você pode mudar para 4 / 3) */
  	 margin: 0 auto;
  	 border-radius: 10px;
