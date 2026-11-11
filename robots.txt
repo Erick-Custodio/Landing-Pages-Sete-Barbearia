@@ -1,0 +1,10 @@
+User-agent: *
+Allow: /
+Disallow: /
+
+Sitemap: https://www.setebarbearia.com/sitemap.xml
+
+# Restrições específicas para bots
+User-agent: AhrefsBot
+User-agent: SemrushBot
+Disallow: /

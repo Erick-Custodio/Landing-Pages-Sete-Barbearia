@@ -1,2 +1,3 @@
 Site Barbearia 7.zip
-videos/
+videos/*
+!videos/transformacoes-web.mp4
