@@ -1,3 +1,7 @@
 Site Barbearia 7.zip
 videos/*
 !videos/transformacoes-web.mp4
+
+# arquivos locais (não publicar)
+.vscode/
+GUIA_SEO.md

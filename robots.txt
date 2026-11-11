@@ -1,10 +1,9 @@
 User-agent: *
 Allow: /
-Disallow: /
 
-Sitemap: https://www.setebarbearia.com/sitemap.xml
+Sitemap: https://erick-custodio.github.io/Landing-Pages-Sete-Barbearia/sitemap.xml
 
-# Restrições específicas para bots
+# Restrições específicas para bots de SEO de terceiros
 User-agent: AhrefsBot
 User-agent: SemrushBot
 Disallow: /
